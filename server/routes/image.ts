@@ -16,6 +16,9 @@ const IMAGEN_MODELS = [
 const GEMINI_IMAGE_MODELS = ["gemini-3.6-flash", "gemini-2.5-flash-image"];
 
 type GeneratedImage = { mimeType: string; data: string };
+type ImageAttempt =
+  | { images: GeneratedImage[]; error?: undefined; status: number }
+  | { images?: undefined; error: string; status: number };
 
 const isModelUnavailable = (status: number, message: string) =>
   status === 404 || /not found|not supported/i.test(message);
@@ -24,7 +27,7 @@ async function tryImagenPredict(
   model: string,
   prompt: string,
   apiKey: string
-): Promise<{ images: GeneratedImage[]; error?: string; status: number }> {
+): Promise<ImageAttempt> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:predict?key=${apiKey}`;
   const apiRes = await fetch(url, {
     method: "POST",
@@ -65,7 +68,7 @@ async function tryGeminiGenerateContent(
   model: string,
   prompt: string,
   apiKey: string
-): Promise<{ images: GeneratedImage[]; error?: string; status: number }> {
+): Promise<ImageAttempt> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const apiRes = await fetch(url, {
     method: "POST",
@@ -133,7 +136,7 @@ router.post("/generate", authMiddleware, async (req: AuthRequest, res) => {
         apiKey
       );
       if (images) return res.json({ images });
-      lastError = error!;
+      lastError = error;
       console.error(`Imagen error with ${model}:`, lastError);
       if (!isModelUnavailable(status, lastError)) break;
     }
@@ -146,7 +149,7 @@ router.post("/generate", authMiddleware, async (req: AuthRequest, res) => {
         apiKey
       );
       if (images) return res.json({ images });
-      lastError = error!;
+      lastError = error;
       console.error(`Gemini image error with ${model}:`, lastError);
       if (!isModelUnavailable(status, lastError)) break;
     }

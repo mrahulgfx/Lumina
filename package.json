@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json",
     "start": "tsx server/index.ts",
     "preview": "vite preview",
     "server": "tsx watch server/index.ts"

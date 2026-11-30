@@ -107,8 +107,9 @@ router.delete("/after/:timestamp", authMiddleware, async (req: AuthRequest, res)
 
     const result = await sql`
       DELETE FROM messages WHERE chat_id = ${chatId} AND created_at > ${timestamp}
+      RETURNING id
     `;
-    res.json({ ok: true, deleted: result.count });
+    res.json({ ok: true, deleted: result.length });
   } catch (err) {
     console.error("Delete messages after error:", err);
     res.status(500).json({ error: "Internal server error" });

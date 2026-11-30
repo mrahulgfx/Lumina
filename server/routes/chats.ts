@@ -148,8 +148,11 @@ router.delete("/clean/empty", authMiddleware, async (req: AuthRequest, res) => {
       DELETE FROM chats
       WHERE user_id = ${req.userId!}
       AND id NOT IN (SELECT DISTINCT chat_id FROM messages)
+      RETURNING id
     `;
-    res.json({ ok: true, deleted: result.count });
+    // The Neon HTTP driver returns the rows array (no .count), so count the
+    // RETURNING rows to report how many chats were actually removed.
+    res.json({ ok: true, deleted: result.length });
   } catch (err) {
     console.error("Clean empty chats error:", err);
     res.status(500).json({ error: "Internal server error" });
