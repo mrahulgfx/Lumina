@@ -1,15 +1,16 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET || "lumina-dev-secret-change-in-prod";
+// No fallback: a missing secret must stop the server in every environment, since hosts
+// often don't set NODE_ENV and a public default would let anyone forge tokens.
+const JWT_SECRET = process.env.JWT_SECRET ?? "";
 
 if (
-  process.env.NODE_ENV === "production" &&
-  (!process.env.JWT_SECRET ||
-    process.env.JWT_SECRET === "lumina-dev-secret-change-in-prod" ||
-    process.env.JWT_SECRET === "lumina-prod-k3y-change-me-in-real-deployment")
+  !JWT_SECRET ||
+  JWT_SECRET === "lumina-dev-secret-change-in-prod" ||
+  JWT_SECRET === "lumina-prod-k3y-change-me-in-real-deployment"
 ) {
-  console.error("FATAL: JWT_SECRET must be set to a strong secret in production");
+  console.error("FATAL: JWT_SECRET must be set to a strong secret (see .env.example)");
   process.exit(1);
 }
 

@@ -1,7 +1,6 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import rehypeRaw from "rehype-raw";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import { PiCopyBold, PiCheckBold } from "react-icons/pi";
@@ -47,7 +46,8 @@ const MarkdownRenderer = ({ content }: MarkdownRendererProps) => {
     <div className="prose-custom text-sm leading-relaxed w-full">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeRaw, rehypeHighlight, rehypeKatex]}
+        // No rehype-raw: raw HTML in AI replies stays text, so an injected <iframe srcdoc> can't run on our origin.
+        rehypePlugins={[rehypeHighlight, rehypeKatex]}
         components={{
         code({ className, children, ...props }) {
           const match = /language-(\w+)/.exec(className || "");
