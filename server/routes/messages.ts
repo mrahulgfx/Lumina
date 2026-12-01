@@ -18,11 +18,15 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
     const offset = (page - 1) * limit;
 
+    // Page 1 is the newest messages, returned oldest-first so the chat reads top to bottom.
     const messages = await sql`
-      SELECT id, role, content, images, thinking, feedback, created_at
-      FROM messages WHERE chat_id = ${chatId}
+      SELECT * FROM (
+        SELECT id, role, content, images, thinking, feedback, created_at
+        FROM messages WHERE chat_id = ${chatId}
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      ) newest
       ORDER BY created_at ASC
-      LIMIT ${limit} OFFSET ${offset}
     `;
 
     const countResult = await sql`SELECT COUNT(*)::int as total FROM messages WHERE chat_id = ${chatId}`;
@@ -53,7 +57,9 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
       return res.status(404).json({ error: "Chat not found" });
     }
 
-    const id = crypto.randomUUID();
+    // Keep the browser's ID so edits/feedback sent right after this save hit the same row.
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const id = typeof req.body.id === "string" && UUID.test(req.body.id) ? req.body.id : crypto.randomUUID();
     const imagesJson = images ? JSON.stringify(images) : null;
     await sql`
       INSERT INTO messages (id, chat_id, role, content, images, thinking)
@@ -94,11 +100,14 @@ router.put("/:messageId", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
-// DELETE /api/chats/:chatId/messages/after/:timestamp — delete all messages after a timestamp
-router.delete("/after/:timestamp", authMiddleware, async (req: AuthRequest, res) => {
+// DELETE /api/chats/:chatId/messages/after/:messageId[?inclusive=1] — delete every message
+// saved after this one (and the message itself with inclusive=1). Uses the database's own
+// created_at, so a wrong browser clock can't delete the wrong rows.
+router.delete("/after/:messageId", authMiddleware, async (req: AuthRequest, res) => {
   try {
     const chatId = req.params.id;
-    const timestamp = parseInt(req.params.timestamp);
+    const { messageId } = req.params;
+    const inclusive = req.query.inclusive === "1";
 
     const chat = await sql`SELECT id FROM chats WHERE id = ${chatId} AND user_id = ${req.userId!}`;
     if (chat.length === 0) {
@@ -106,7 +115,10 @@ router.delete("/after/:timestamp", authMiddleware, async (req: AuthRequest, res)
     }
 
     const result = await sql`
-      DELETE FROM messages WHERE chat_id = ${chatId} AND created_at > ${timestamp}
+      DELETE FROM messages
+      WHERE chat_id = ${chatId}
+        AND ((${inclusive} AND id = ${messageId})
+          OR created_at > (SELECT created_at FROM messages WHERE id = ${messageId} AND chat_id = ${chatId}))
       RETURNING id
     `;
     res.json({ ok: true, deleted: result.length });

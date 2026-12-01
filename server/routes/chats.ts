@@ -39,29 +39,29 @@ router.get("/search", authMiddleware, async (req: AuthRequest, res) => {
   }
 });
 
-// GET /api/chats — list user's chats with pagination
+// GET /api/chats — list all of the user's chats (titles only; the sidebar has no paging)
+// shortcut: no paging, fine for hundreds of chats per user; add "load more" if users reach thousands.
 router.get("/", authMiddleware, async (req: AuthRequest, res) => {
   try {
-    const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string) || 20));
-    const offset = (page - 1) * limit;
-
     const chats = await sql`
       SELECT id, title, model, pinned, created_at, updated_at
       FROM chats WHERE user_id = ${req.userId!}
       ORDER BY pinned DESC, updated_at DESC
-      LIMIT ${limit} OFFSET ${offset}
     `;
-
-    const countResult = await sql`SELECT COUNT(*)::int as total FROM chats WHERE user_id = ${req.userId!}`;
-    const total = countResult[0].total;
-
-    res.json({
-      chats,
-      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-    });
+    res.json({ chats });
   } catch (err) {
     console.error("List chats error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// DELETE /api/chats — delete all of the user's chats (messages cascade)
+router.delete("/", authMiddleware, async (req: AuthRequest, res) => {
+  try {
+    await sql`DELETE FROM chats WHERE user_id = ${req.userId!}`;
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("Clear chats error:", err);
     res.status(500).json({ error: "Internal server error" });
   }
 });

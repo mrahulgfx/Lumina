@@ -95,7 +95,7 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
   const loadMessages = async (chatId: string) => {
     try {
       const { messages } = await api<{ messages: any[] }>(
-        `/api/chats/${chatId}/messages`
+        `/api/chats/${chatId}/messages?limit=100`
       );
       const mapped: Message[] = messages.map((m) => ({
         id: m.id,
@@ -321,10 +321,8 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
 
   const clearAllChats = async () => {
     try {
-      // Delete all chats one by one (could be optimized with a bulk endpoint)
-      for (const chat of chats) {
-        await api(`/api/chats/${chat.id}`, { method: "DELETE" });
-      }
+      // One request deletes every chat on the server, including ones not loaded here
+      await api("/api/chats", { method: "DELETE" });
       setChatsState([]);
       setActiveChatId(null);
     } catch (err) {
@@ -352,7 +350,7 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
     // Remove last assistant message if it exists
     const lastMsg = activeChat.messages[activeChat.messages.length - 1];
     if (lastMsg?.role === "assistant") {
-      await api(`/api/chats/${activeChatId}/messages/after/${lastMsg.timestamp - 1}`, {
+      await api(`/api/chats/${activeChatId}/messages/after/${lastMsg.id}?inclusive=1`, {
         method: "DELETE",
       });
       setChatsState((prev) =>
@@ -376,7 +374,7 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
     // Delete all messages after this one
     const msg = activeChat?.messages.find((m) => m.id === messageId);
     if (msg) {
-      await api(`/api/chats/${activeChatId}/messages/after/${msg.timestamp}`, {
+      await api(`/api/chats/${activeChatId}/messages/after/${msg.id}`, {
         method: "DELETE",
       });
       setChatsState((prev) =>
@@ -508,6 +506,7 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
     };
 
     // Optimistically add user message (skipped for edit/regenerate flows where it already exists)
+    let userSave: Promise<unknown> = Promise.resolve();
     if (!opts.skipUserMessage) {
       setChatsState((prev) =>
         prev.map((c) => {
@@ -520,10 +519,10 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
         })
       );
 
-      // Save user message to server
-      api(`/api/chats/${chatId}/messages`, {
+      // Save user message to server under the same ID the UI uses
+      userSave = api(`/api/chats/${chatId}/messages`, {
         method: "POST",
-        body: JSON.stringify({ role: "user", content: text }),
+        body: JSON.stringify({ id: userMsg.id, role: "user", content: text }),
       }).catch(() => {});
     }
 
@@ -570,10 +569,12 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
           )
         );
 
-        // Save to server
-        api(`/api/chats/${chatId}/messages`, {
+        // Save to server; wait so edit/regenerate (enabled once streaming ends) find the row
+        await userSave;
+        await api(`/api/chats/${chatId}/messages`, {
           method: "POST",
           body: JSON.stringify({
+            id: imgMsg.id,
             role: "assistant",
             content: result.text || "",
             images: result.images,
@@ -741,9 +742,12 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
 
       // Save completed AI message to server
       if (fullResponse) {
-        api(`/api/chats/${chatId}/messages`, {
+        // Wait so edit/regenerate (enabled once streaming ends) find the saved rows
+        await userSave;
+        await api(`/api/chats/${chatId}/messages`, {
           method: "POST",
           body: JSON.stringify({
+            id: aiMsgId,
             role: "assistant",
             content: fullResponse,
             thinking: fullThinking || undefined,
