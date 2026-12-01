@@ -23,8 +23,8 @@ const CTA = () => {
                   Ready to <span className="text-gradient">build smarter?</span>
                 </h2>
                 <p className="text-txt-secondary max-w-lg mx-auto mb-9 leading-relaxed">
-                  Join thousands of developers shipping faster with Lumina. Start
-                  your first conversation in seconds — free forever.
+                  Create a free account and start your first conversation in
+                  seconds.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4">

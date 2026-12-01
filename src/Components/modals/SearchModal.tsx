@@ -11,6 +11,9 @@ import {
   PiMagnifyingGlassLight,
   PiXLight,
   PiCommandLight,
+  PiArrowUpBold,
+  PiArrowDownBold,
+  PiArrowElbowDownLeftBold,
 } from "react-icons/pi";
 
 const SearchModal = () => {
@@ -149,8 +152,8 @@ const SearchModal = () => {
               <div className="h-px bg-border" />
               <div className="px-4 py-2.5 flex items-center justify-between text-[11px] text-txt-muted">
                 <div className="flex items-center gap-4">
-                  <span className="flex items-center gap-1.5"><kbd className="inline-flex items-center justify-center w-5 h-5 rounded bg-surface-2 text-[10px] font-mono border border-border">↑</kbd><kbd className="inline-flex items-center justify-center w-5 h-5 rounded bg-surface-2 text-[10px] font-mono border border-border">↓</kbd><span>Navigate</span></span>
-                  <span className="flex items-center gap-1.5"><kbd className="inline-flex items-center justify-center w-5 h-5 rounded bg-surface-2 text-[10px] font-mono border border-border">↵</kbd><span>Select</span></span>
+                  <span className="flex items-center gap-1.5"><kbd className="inline-flex items-center justify-center w-5 h-5 rounded bg-surface-2 text-[10px] font-mono border border-border" aria-label="Up arrow"><PiArrowUpBold className="w-3 h-3" /></kbd><kbd className="inline-flex items-center justify-center w-5 h-5 rounded bg-surface-2 text-[10px] font-mono border border-border" aria-label="Down arrow"><PiArrowDownBold className="w-3 h-3" /></kbd><span>Navigate</span></span>
+                  <span className="flex items-center gap-1.5"><kbd className="inline-flex items-center justify-center w-5 h-5 rounded bg-surface-2 text-[10px] font-mono border border-border" aria-label="Enter"><PiArrowElbowDownLeftBold className="w-3 h-3" /></kbd><span>Select</span></span>
                 </div>
                 <span className="flex items-center gap-1.5"><kbd className="inline-flex items-center justify-center w-5 h-5 rounded bg-surface-2 text-[10px] font-mono border border-border">esc</kbd><span>Close</span></span>
               </div>

@@ -29,7 +29,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Image generation",
-    description: "Create stunning visuals from a text prompt powered by imagen 3.0.",
+    description: "Create stunning visuals from a text prompt powered by Imagen 4.",
     icon: PiImageBold,
     chip: "bg-cyan-500/12 text-cyan-400",
     iconClass: "text-cyan-400",

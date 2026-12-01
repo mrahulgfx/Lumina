@@ -1,33 +1,17 @@
 import { Link } from "react-router-dom";
-import {
-  PiXLogoBold,
-  PiGithubLogoBold,
-  PiDiscordLogoBold,
-} from "react-icons/pi";
+import { PiGithubLogoBold } from "react-icons/pi";
 
+// Only links that lead somewhere real; add Privacy/Terms here once those pages exist.
 const footerLinks = {
   Product: [
     { label: "Features", href: "#features" },
     { label: "How it works", href: "#how-it-works" },
-    { label: "Docs", href: "#" },
-  ],
-  Company: [
-    { label: "About", href: "#" },
-    { label: "Blog", href: "#" },
-    { label: "Careers", href: "#" },
-    { label: "Contact", href: "#" },
-  ],
-  Legal: [
-    { label: "Privacy", href: "#" },
-    { label: "Terms", href: "#" },
-    { label: "Security", href: "#" },
+    { label: "Use cases", href: "#use-cases" },
   ],
 };
 
 const socials = [
-  { label: "X (Twitter)", icon: PiXLogoBold },
-  { label: "GitHub", icon: PiGithubLogoBold },
-  { label: "Discord", icon: PiDiscordLogoBold },
+  { label: "GitHub", icon: PiGithubLogoBold, href: "https://github.com/mrahulgfx/Lumina" },
 ];
 
 const Footer = () => {
@@ -82,7 +66,9 @@ const Footer = () => {
             {socials.map((social) => (
               <a
                 key={social.label}
-                href="#"
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label={social.label}
                 className="w-9 h-9 rounded-xl border border-border bg-surface-1 flex items-center justify-center text-txt-muted hover:text-txt hover:border-accent/40 transition-all"
               >

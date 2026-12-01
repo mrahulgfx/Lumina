@@ -814,12 +814,19 @@ const ContextProvider = ({ children }: { children: ReactNode }) => {
 
   if (!authLoaded) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface-0">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-surface-0">
         <div className="flex gap-2">
           <div className="w-2.5 h-2.5 rounded-full bg-accent loader-dot" />
           <div className="w-2.5 h-2.5 rounded-full bg-purple-500 loader-dot" />
           <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 loader-dot" />
         </div>
+        {/* Shown only if loading passes 3s (Render's free server sleeps when idle) */}
+        <p
+          className="animate-fade-in text-xs text-txt-muted"
+          style={{ animationDelay: "3s", animationFillMode: "both" }}
+        >
+          Waking up the server. This can take up to a minute.
+        </p>
       </div>
     );
   }
