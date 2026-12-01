@@ -11,12 +11,6 @@ import {
 } from "react-icons/pi";
 import ScrollReveal from "./ScrollReveal";
 
-const stats = [
-  { value: "12k+", label: "Developers building" },
-  { value: "4M+", label: "Messages generated" },
-  { value: "99.9%", label: "Uptime guarantee" },
-];
-
 const Hero = () => {
   return (
     <section className="relative min-h-screen flex flex-col overflow-hidden bg-surface-0">
@@ -32,7 +26,7 @@ const Hero = () => {
             <PiLightningBold className="w-3.5 h-3.5 text-accent" />
             Powered by Gemini AI
             <span className="w-1 h-1 rounded-full bg-txt-muted" />
-            New · Gemini 3.6
+            New · Gemini 3.7
           </span>
         </ScrollReveal>
 
@@ -85,7 +79,7 @@ const Hero = () => {
             </span>
             <div className="text-left">
               <p className="text-xs font-semibold text-txt">Image generation</p>
-              <p className="text-[10px] text-txt-muted">imagen 3.0</p>
+              <p className="text-[10px] text-txt-muted">Imagen 4</p>
             </div>
           </div>
         </div>
@@ -133,7 +127,7 @@ const Hero = () => {
                 <span className="w-2.5 h-2.5 rounded-full bg-green-400/80" />
               </div>
               <div className="flex-1 flex items-center justify-center">
-                <p className="text-xs font-medium text-txt-muted">lumina.ai — chat</p>
+                <p className="text-xs font-medium text-txt-muted">Lumina — chat</p>
               </div>
             </div>
 
@@ -141,7 +135,7 @@ const Hero = () => {
               {/* User message */}
               <div className="self-end">
                 <div className="max-w-sm bg-accent text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm font-medium shadow-lg shadow-accent/20 text-left">
-                  Build a tiny React hook that tracks online status 🔌
+                  Build a tiny React hook that tracks online status
                 </div>
               </div>
 
@@ -183,21 +177,6 @@ const Hero = () => {
         </ScrollReveal>
       </div>
 
-      {/* Stats */}
-      <div className="relative border-t border-border">
-        <div className="max-w-5xl mx-auto px-6 py-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {stats.map((stat, i) => (
-            <ScrollReveal key={stat.label} delay={i * 90}>
-              <div className="text-center">
-                <p className="text-2xl sm:text-3xl font-bold text-txt font-display">
-                  <span className="text-gradient">{stat.value}</span>
-                </p>
-                <p className="mt-1 text-xs text-txt-muted">{stat.label}</p>
-              </div>
-            </ScrollReveal>
-          ))}
-        </div>
-      </div>
     </section>
   );
 };

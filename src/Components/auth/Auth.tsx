@@ -1,18 +1,15 @@
 import { useContext, useState } from "react";
-import { Link } from "react-router-dom";
 import { Context } from "../../context/context";
 import {
   PiSpinnerBold,
   PiEyeBold,
   PiEyeSlashBold,
   PiArrowRightBold,
-  PiGoogleLogoBold,
-  PiWindowsLogoBold,
   PiChatCircleDotsBold,
   PiLightningBold,
   PiShieldCheckBold,
   PiCheckCircleBold,
-  PiStarFill,
+  PiSparkleBold,
 } from "react-icons/pi";
 
 const perks = [
@@ -29,7 +26,7 @@ const perks = [
   {
     icon: PiShieldCheckBold,
     title: "Private by design",
-    subtitle: "Your data is encrypted and never trained on.",
+    subtitle: "Your chats are saved to your account and visible only to you.",
   },
 ];
 
@@ -42,12 +39,10 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setNotice("");
     setLoading(true);
 
     try {
@@ -60,16 +55,9 @@ const Auth = () => {
     }
   };
 
-  const handleOAuth = (provider: string) => {
-    // OAuth provider is not wired to the backend yet — surface a friendly notice instead of a 404
-    setError("");
-    setNotice(`${provider === "google" ? "Google" : "Microsoft"} sign-in is coming soon. Please use email instead.`);
-  };
-
   const toggleMode = () => {
     setIsLogin(!isLogin);
     setError("");
-    setNotice("");
   };
 
   const inputClass =
@@ -114,12 +102,8 @@ const Auth = () => {
         </div>
 
         <div className="relative flex items-center gap-2 text-sm text-txt-muted">
-          <span className="flex gap-0.5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <PiStarFill key={i} className="w-3.5 h-3.5 text-amber-400" />
-            ))}
-          </span>
-          Trusted by 12,000+ developers
+          <PiSparkleBold className="w-3.5 h-3.5 text-accent" />
+          Powered by Google Gemini
         </div>
       </div>
 
@@ -158,38 +142,6 @@ const Auth = () => {
                 </p>
               </div>
 
-              {/* OAuth buttons */}
-              <div className="space-y-2.5 mb-5">
-                <button
-                  type="button"
-                  onClick={() => handleOAuth("google")}
-                  className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-border bg-surface-2/50 hover:bg-surface-2 hover:border-accent/30 transition-all text-sm font-medium text-txt-secondary hover:text-txt"
-                >
-                  <PiGoogleLogoBold className="w-4 h-4" />
-                  Continue with Google
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleOAuth("microsoft")}
-                  className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-border bg-surface-2/50 hover:bg-surface-2 hover:border-accent/30 transition-all text-sm font-medium text-txt-secondary hover:text-txt"
-                >
-                  <PiWindowsLogoBold className="w-4 h-4" />
-                  Continue with Microsoft
-                </button>
-              </div>
-
-              {/* Divider */}
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full h-px bg-border" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="px-3 text-xs text-txt-muted bg-surface-1">
-                    or continue with email
-                  </span>
-                </div>
-              </div>
-
               {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
                 {!isLogin && (
@@ -223,22 +175,9 @@ const Auth = () => {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-sm font-medium text-txt-secondary">
-                      Password
-                    </label>
-                    {isLogin && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setNotice("Password reset is coming soon. In the meantime, just ask Lumina to help you remember it. 😉")
-                        }
-                        className="text-xs text-txt-muted hover:text-accent transition-colors"
-                      >
-                        Forgot password?
-                      </button>
-                    )}
-                  </div>
+                  <label className="block text-sm font-medium text-txt-secondary mb-1.5">
+                    Password
+                  </label>
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
@@ -265,12 +204,6 @@ const Auth = () => {
                   )}
                 </div>
 
-                {notice && (
-                  <div className="px-3.5 py-2.5 rounded-xl bg-accent/10 border border-accent/25 text-sm text-txt-secondary">
-                    {notice}
-                  </div>
-                )}
-
                 {error && (
                   <div className="px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-sm text-red-500">
                     {error}
@@ -294,6 +227,16 @@ const Auth = () => {
                     </>
                   )}
                 </button>
+
+                {/* Appears only if the request is still running after 3s (Render's free server sleeps when idle) */}
+                {loading && (
+                  <p
+                    className="animate-fade-in text-center text-xs text-txt-muted"
+                    style={{ animationDelay: "3s", animationFillMode: "both" }}
+                  >
+                    Waking up the server. The first sign-in after a quiet spell can take up to a minute.
+                  </p>
+                )}
               </form>
 
               {/* Footer */}
@@ -308,12 +251,6 @@ const Auth = () => {
               </p>
             </div>
           </div>
-
-          <p className="mt-6 text-center text-xs text-txt-muted">
-            By continuing you agree to our{" "}
-            <Link to="/" className="hover:text-accent transition-colors">Terms</Link> &amp;{" "}
-            <Link to="/" className="hover:text-accent transition-colors">Privacy Policy</Link>
-          </p>
         </div>
       </div>
     </div>

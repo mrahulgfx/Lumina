@@ -2,7 +2,7 @@
 
 **Full-stack AI chat assistant** with streaming answers, saved and searchable conversation history, web search with citations and image generation.
 
-**Live demo:** [gemini-clone-five-mu.vercel.app](https://gemini-clone-five-mu.vercel.app)
+**Live demo:** [luminachat-app.vercel.app](https://luminachat-app.vercel.app)
 
 ## Features
 
