@@ -92,8 +92,8 @@ router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
 // POST /api/auth/refresh
 router.post("/refresh", async (req, res) => {
   try {
-    const { refreshToken } = req.body;
-    if (!refreshToken) {
+    const { refreshToken } = req.body ?? {};
+    if (typeof refreshToken !== "string" || !refreshToken) {
       return res.status(400).json({ error: "Refresh token required" });
     }
 
@@ -102,14 +102,16 @@ router.post("/refresh", async (req, res) => {
       return res.status(401).json({ error: "Invalid or expired refresh token" });
     }
 
-    const stored = await sql`
-      SELECT id FROM refresh_tokens WHERE token = ${refreshToken} AND user_id = ${payload.userId}
+    // Consume the token in one statement so two concurrent refreshes with the same
+    // token can't both pass a SELECT check and each mint a new session.
+    const consumed = await sql`
+      DELETE FROM refresh_tokens
+      WHERE token = ${refreshToken} AND user_id = ${payload.userId}
+      RETURNING id
     `;
-    if (stored.length === 0) {
+    if (consumed.length === 0) {
       return res.status(401).json({ error: "Refresh token revoked" });
     }
-
-    await sql`DELETE FROM refresh_tokens WHERE token = ${refreshToken}`;
 
     const tokens = await issueTokens(payload.userId);
     res.json(tokens);
