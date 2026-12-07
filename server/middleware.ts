@@ -23,9 +23,14 @@ export function signAccessToken(userId: string): string {
   return jwt.sign({ userId, type: "access" }, JWT_SECRET, { expiresIn: "15m" });
 }
 
-// Refresh token: long-lived (30 days)
+// Refresh token: long-lived (30 days). The random jwtid keeps tokens unique: without it,
+// two tokens for the same user signed in the same second are byte-identical and the
+// second INSERT hits the UNIQUE constraint on refresh_tokens.token.
 export function signRefreshToken(userId: string): string {
-  return jwt.sign({ userId, type: "refresh" }, JWT_SECRET, { expiresIn: "30d" });
+  return jwt.sign({ userId, type: "refresh" }, JWT_SECRET, {
+    expiresIn: "30d",
+    jwtid: crypto.randomUUID(),
+  });
 }
 
 // Verify access token
