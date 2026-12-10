@@ -4,6 +4,9 @@ import { authMiddleware, AuthRequest } from "../middleware.js";
 
 const router = Router({ mergeParams: true });
 
+const ROLES = new Set(["user", "assistant"]);
+const FEEDBACK = new Set(["like", "dislike"]);
+
 // GET /api/chats/:id/messages — get messages with pagination
 router.get("/", authMiddleware, async (req: AuthRequest, res) => {
   try {
@@ -50,6 +53,10 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
 
     if (!role || !content) {
       return res.status(400).json({ error: "role and content are required" });
+    }
+    // The table's CHECK constraint would reject other roles with an opaque 500.
+    if (!ROLES.has(role)) {
+      return res.status(400).json({ error: "role must be 'user' or 'assistant'" });
     }
 
     const chat = await sql`SELECT id FROM chats WHERE id = ${chatId} AND user_id = ${req.userId!}`;
@@ -134,6 +141,10 @@ router.put("/:messageId/feedback", authMiddleware, async (req: AuthRequest, res)
     const chatId = req.params.id;
     const { messageId } = req.params;
     const { feedback } = req.body; // 'like', 'dislike', or null
+    // The column has no constraint, so reject anything else instead of storing it.
+    if (feedback !== null && !FEEDBACK.has(feedback)) {
+      return res.status(400).json({ error: "feedback must be 'like', 'dislike' or null" });
+    }
 
     const chat = await sql`SELECT id FROM chats WHERE id = ${chatId} AND user_id = ${req.userId!}`;
     if (chat.length === 0) {
