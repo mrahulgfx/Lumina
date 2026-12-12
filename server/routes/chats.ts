@@ -11,10 +11,14 @@ router.get("/search", authMiddleware, async (req: AuthRequest, res) => {
     const q = ((req.query.q as string) || "").trim();
     if (!q) return res.json({ results: [] });
 
-    const pattern = `%${q}%`;
+    // Escape LIKE wildcards so a search for "50%" or "my_var" matches literally
+    // instead of matching (nearly) every chat. Backslash is ILIKE's default escape.
+    const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
 
+    // EXISTS instead of a JOIN + DISTINCT ON (c.id): DISTINCT ON forced ORDER BY c.id,
+    // so the 20 results were picked and shown in random UUID order, not most recent first.
     const results = await sql`
-      SELECT DISTINCT ON (c.id)
+      SELECT
         c.id,
         c.title,
         c.updated_at,
@@ -25,10 +29,10 @@ router.get("/search", authMiddleware, async (req: AuthRequest, res) => {
           ''
         ) AS snippet
       FROM chats c
-      LEFT JOIN messages msg ON msg.chat_id = c.id
       WHERE c.user_id = ${req.userId!}
-        AND (c.title ILIKE ${pattern} OR msg.content ILIKE ${pattern})
-      ORDER BY c.id, c.updated_at DESC
+        AND (c.title ILIKE ${pattern}
+          OR EXISTS (SELECT 1 FROM messages m WHERE m.chat_id = c.id AND m.content ILIKE ${pattern}))
+      ORDER BY c.updated_at DESC
       LIMIT 20
     `;
 
