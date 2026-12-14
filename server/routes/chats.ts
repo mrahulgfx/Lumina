@@ -5,6 +5,8 @@ import { generateChatTitle } from "../utils/title.js";
 
 const router = Router();
 
+const MAX_TITLE_LENGTH = 200;
+
 // GET /api/chats/search?q=... — search chats by title and message content
 router.get("/search", authMiddleware, async (req: AuthRequest, res) => {
   try {
@@ -89,12 +91,24 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
 // PUT /api/chats/:id — rename chat
 router.put("/:id", authMiddleware, async (req: AuthRequest, res) => {
   try {
-    const { title } = req.body;
-    await sql`
+    // title is NOT NULL: a missing title used to surface as an opaque 500, and a blank
+    // one left the chat with no visible name in the sidebar.
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    if (!title) {
+      return res.status(400).json({ error: "title is required" });
+    }
+    if (title.length > MAX_TITLE_LENGTH) {
+      return res.status(400).json({ error: `title must be at most ${MAX_TITLE_LENGTH} characters` });
+    }
+    const result = await sql`
       UPDATE chats SET title = ${title}, updated_at = EXTRACT(EPOCH FROM NOW()) * 1000
       WHERE id = ${req.params.id} AND user_id = ${req.userId!}
+      RETURNING id
     `;
-    res.json({ ok: true });
+    if (result.length === 0) {
+      return res.status(404).json({ error: "Chat not found" });
+    }
+    res.json({ ok: true, title });
   } catch (err) {
     console.error("Rename chat error:", err);
     res.status(500).json({ error: "Internal server error" });

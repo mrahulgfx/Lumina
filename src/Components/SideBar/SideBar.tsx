@@ -195,6 +195,8 @@ function Sidebar() {
       <input
         autoFocus
         value={editValue}
+        maxLength={200}
+        aria-label="Chat title"
         onChange={(e) => setEditValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") handleRename(editingId!);
