@@ -6,18 +6,30 @@ import { issueTokens } from "../utils/tokens.js";
 
 const router = Router();
 
+// Emails are stored trimmed and lower-cased; register and login must normalize the
+// same way or " Me@x.com" signs up but "me@x.com" can never log in.
+function normalizeEmail(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "23505";
+}
+
 // POST /api/auth/register
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body;
-    if (!name?.trim() || !email?.trim() || !password) {
+    const { name: rawName, email: rawEmail, password } = req.body ?? {};
+    const name = typeof rawName === "string" ? rawName.trim() : "";
+    const email = normalizeEmail(rawEmail);
+    if (!name || !email || typeof password !== "string" || !password) {
       return res.status(400).json({ error: "Name, email, and password are required" });
     }
     if (password.length < 6) {
       return res.status(400).json({ error: "Password must be at least 6 characters" });
     }
 
-    const existing = await sql`SELECT id FROM users WHERE email = ${email.toLowerCase()}`;
+    const existing = await sql`SELECT id FROM users WHERE email = ${email}`;
     if (existing.length > 0) {
       return res.status(409).json({ error: "Email already registered" });
     }
@@ -25,18 +37,29 @@ router.post("/register", async (req, res) => {
     const id = crypto.randomUUID();
     const passwordHash = await bcrypt.hash(password, 10);
 
-    await sql`
-      INSERT INTO users (id, name, email, password_hash)
-      VALUES (${id}, ${name.trim()}, ${email.toLowerCase()}, ${passwordHash})
-    `;
-
-    await sql`INSERT INTO preferences (user_id) VALUES (${id})`;
+    // One transaction so a failed preferences insert can't leave a user row behind
+    // that blocks re-registering with the same email.
+    try {
+      await sql.transaction([
+        sql`
+          INSERT INTO users (id, name, email, password_hash)
+          VALUES (${id}, ${name}, ${email}, ${passwordHash})
+        `,
+        sql`INSERT INTO preferences (user_id) VALUES (${id})`,
+      ]);
+    } catch (err) {
+      // Two concurrent sign-ups with the same email both pass the SELECT above.
+      if (isUniqueViolation(err)) {
+        return res.status(409).json({ error: "Email already registered" });
+      }
+      throw err;
+    }
 
     const { accessToken, refreshToken } = await issueTokens(id);
     res.json({
       accessToken,
       refreshToken,
-      user: { id, name: name.trim(), email: email.toLowerCase() },
+      user: { id, name, email },
     });
   } catch (err) {
     console.error("Register error:", err);
@@ -47,12 +70,13 @@ router.post("/register", async (req, res) => {
 // POST /api/auth/login
 router.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email?.trim() || !password) {
+    const { email: rawEmail, password } = req.body ?? {};
+    const email = normalizeEmail(rawEmail);
+    if (!email || typeof password !== "string" || !password) {
       return res.status(400).json({ error: "Email and password are required" });
     }
 
-    const rows = await sql`SELECT id, name, email, password_hash FROM users WHERE email = ${email.toLowerCase()}`;
+    const rows = await sql`SELECT id, name, email, password_hash FROM users WHERE email = ${email}`;
     if (rows.length === 0) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
