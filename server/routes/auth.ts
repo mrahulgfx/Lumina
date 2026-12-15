@@ -148,9 +148,13 @@ router.post("/refresh", async (req, res) => {
 // POST /api/auth/logout
 router.post("/logout", authMiddleware, async (req: AuthRequest, res) => {
   try {
-    const { refreshToken } = req.body;
-    if (refreshToken) {
-      await sql`DELETE FROM refresh_tokens WHERE token = ${refreshToken}`;
+    const { refreshToken } = req.body ?? {};
+    // Scope to the caller so one user's access token can't revoke another user's session.
+    if (typeof refreshToken === "string" && refreshToken) {
+      await sql`
+        DELETE FROM refresh_tokens
+        WHERE token = ${refreshToken} AND user_id = ${req.userId!}
+      `;
     }
     res.json({ ok: true });
   } catch (err) {
