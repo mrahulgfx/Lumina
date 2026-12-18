@@ -61,8 +61,12 @@ if (fs.existsSync(distPath)) {
 
 /* ═══ Global error handler ═══ */
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error("Unhandled error:", err);
-  res.status(err.status || 500).json({ error: "Internal server error" });
+  const status = Number(err?.status || err?.statusCode) || 500;
+  if (status >= 500) console.error("Unhandled error:", err);
+  // body-parser flags its client errors (malformed JSON, body over the 25mb limit) as
+  // safe to show; pass those messages on instead of a misleading "Internal server error".
+  const message = status < 500 && err?.expose ? err.message : "Internal server error";
+  res.status(status).json({ error: message });
 });
 
 /* ═══ Start ═══ */
